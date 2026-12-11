@@ -4,7 +4,8 @@
 	"require": {
 		"php": ">=8.4",
 		"ext-mbstring": "*",
-		"phpgt/webengine": "^5.0",
+		"phpgt/webengine": "^5.1.1",
+		"sentry/sentry": "^4.0",
 		"authwave/php-client": "dev-master",
 		"symfony/mailer": "^7.1",
 		"league/commonmark": "^2.8",
