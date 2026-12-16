@@ -37,7 +37,7 @@
 		field.required = true;
 		field.tabIndex = -1;
 		field.style.position = "absolute";
-		field.style.translate = "-100vw";
+		field.style.translate = "-200vw";
 
 		let timeout = null;
 
