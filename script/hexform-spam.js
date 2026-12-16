@@ -11,6 +11,7 @@
 	}
 
 	fetch(form.action, {
+		credentials: "omit",
 		headers: {
 			"Accept": "application/json"
 		}
