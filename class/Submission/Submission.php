@@ -5,7 +5,10 @@ use DateTimeInterface;
 use GT\DomTemplate\BindGetter;
 
 readonly class Submission {
-	/** @param array<string, mixed> $data */
+	/**
+	 * @param array<string, mixed> $data
+	 * @SuppressWarnings("PHPMD.ExcessiveParameterList")
+	 */
 	public function __construct(
 		public string $id,
 		public string $endpointId,
@@ -16,6 +19,7 @@ readonly class Submission {
 		public DateTimeInterface $createdAt,
 		public ?string $mainField = null,
 		public ?string $submitterIdentityField = null,
+		public ?string $junkFieldName = null,
 	) {}
 
 	#[BindGetter]
@@ -35,13 +39,17 @@ readonly class Submission {
 
 	/** @return array<int, array{field: string, value: string}> */
 	public function getDataRows():array {
+		$data = $this->data;
+		if($this->junkFieldName) {
+			unset($data[$this->junkFieldName]);
+		}
 		return array_map(
 			fn($key, $value) => [
 				"field" => $key,
 				"value" => $this->stringify($value),
 			],
-			array_keys($this->data),
-			$this->data,
+			array_keys($data),
+			$data,
 		);
 	}
 
