@@ -48,14 +48,14 @@ Feature: Choose a subscription after signing in
 		When I open "Account" from app navigation
 		Then I should see "GBP 12.00"
 		And I should see "1 August 2026"
-		And I should see "1 September 2026"
+		And I should see the next billing date
 
 	Scenario: A subscription cancelled at the period end retains paid access
 		Given my "developer" billing subscription is cancelled at the end of the period
 		And I am signed in
 		When I open "Account" from app navigation
 		Then I should see "Your subscription is cancelled and will change to Free on"
-		And I should see "1 September 2026"
+		And I should see the next billing date
 		And I should see "You will not be charged again."
 		And I should not see "Next payment"
 		And my subscription plan should be "developer"

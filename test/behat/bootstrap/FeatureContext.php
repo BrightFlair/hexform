@@ -1,4 +1,5 @@
 <?php
+use DateTimeImmutable;
 use Behat\Mink\Element\NodeElement;
 use Behat\Mink\Exception\ExpectationException;
 use Behat\MinkExtension\Context\MinkContext;
@@ -205,9 +206,12 @@ class FeatureContext extends MinkContext {
 			) values (
 				:userId, 'cus_behat', 'sub_behat', :plan, 'active',
 				1200, '2026-08-01 12:00:00', 1200,
-				'2026-09-01 12:00:00', 'gbp', current_timestamp
+				:nextPaymentAt, 'gbp', current_timestamp
 			)
-		SQL)->execute(["userId" => self::TEST_USER_ID, "plan" => $plan]);
+		SQL)->execute([
+			"userId" => self::TEST_USER_ID, "plan" => $plan,
+			"nextPaymentAt" => (new DateTimeImmutable("first day of next month 12:00:00"))->format("Y-m-d H:i:s"),
+		]);
 	}
 
 	/** @Given I have a changeable active :plan billing subscription */
@@ -239,6 +243,11 @@ class FeatureContext extends MinkContext {
 			set cancelAtPeriodEnd = true
 			where userId = :userId
 		SQL)->execute(["userId" => self::TEST_USER_ID]);
+	}
+
+	/** @Then I should see the next billing date */
+	public function seeNextBillingDate():void {
+		$this->assertPageContainsText((new DateTimeImmutable("first day of next month"))->format("j F Y"));
 	}
 
 	/** @Then the :plan subscription should be selected */
