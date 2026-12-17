@@ -118,6 +118,19 @@ class SubmissionTest extends TestCase {
 		}
 	}
 
+	public function testConfiguredJunkFieldIsHiddenWithoutChangingStoredData():void {
+		foreach([false, true] as $junk) {
+			$data = ["email" => "person@example.com", "trap" => "bot", "company" => "Real company"];
+			$sut = new Submission("s", "e", "Contact", "code", $data, $junk,
+				new DateTimeImmutable(), junkFieldName: "trap");
+			self::assertSame([
+				["field" => "email", "value" => "person@example.com"],
+				["field" => "company", "value" => "Real company"],
+			], $sut->getDataRows());
+			self::assertSame($data, $sut->data);
+		}
+	}
+
 	public function testDefaultsForBlankSettings():void {
 		foreach([null, ""] as $field) {
 			$sut = $this->createSubmission(
