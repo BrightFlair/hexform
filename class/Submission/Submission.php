@@ -29,12 +29,12 @@ readonly class Submission {
 
 	#[BindGetter]
 	public function getSubmitter():string {
-		return $this->fieldPreview($this->submitterIdentityField, "Unknown");
+		return $this->fieldPreview($this->submitterIdentityField ?: "email", "Unknown");
 	}
 
 	#[BindGetter]
 	public function getContents():string {
-		return $this->fieldPreview($this->mainField, "No preview configured");
+		return $this->fieldPreview($this->mainField ?: "message", "No preview configured");
 	}
 
 	/** @return array<int, array{field: string, value: string}> */

@@ -320,6 +320,12 @@ class FeatureContext extends MinkContext {
 		$this->endpointList[$title] = ["id" => $id, "code" => $code];
 	}
 
+	/** @Given the endpoint :title uses preview fields :identity and :contents */
+	public function endpointPreviewFields(string $title, string $identity, string $contents):void {
+		$this->database()->prepare("update Endpoint set submitterIdentityField = ?, mainField = ? where id = ?")
+			->execute([$identity, $contents, $this->endpoint($title)["id"]]);
+	}
+
 	/** @Given the endpoint :title forwards submissions to :url */
 	public function theEndpointForwardsSubmissionsTo(string $title, string $url):void {
 		$endpoint = $this->endpoint($title);
