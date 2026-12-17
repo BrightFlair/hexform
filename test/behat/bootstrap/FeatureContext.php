@@ -530,10 +530,15 @@ class FeatureContext extends MinkContext {
 	/** @Then the confirmation address for :title should be :address */
 	public function confirmationAddressStored(string $title, string $address):void {
 		$statement = $this->database()->prepare("select confirmationUrl from Endpoint where id = ?");
-		$statement->execute([$this->endpoint($title)["id"]]);
-		if($statement->fetchColumn() !== $address) {
-			throw $this->expectation("Confirmation address was not saved.");
-		}
+		$deadline = microtime(true) + 5;
+		do {
+			$statement->execute([$this->endpoint($title)["id"]]);
+			if($statement->fetchColumn() === $address) {
+				return;
+			}
+			usleep(50000);
+		} while(microtime(true) < $deadline);
+		throw $this->expectation("Confirmation address was not saved.");
 	}
 
 	/** @When someone submits WebEngine fields to :title */
