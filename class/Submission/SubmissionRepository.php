@@ -114,6 +114,7 @@ readonly class SubmissionRepository {
 			$row->getDateTime("createdAt"),
 			$row->getString("mainField"),
 			$row->getString("submitterIdentityField"),
+			$row->getString("junkFieldName"),
 		);
 	}
 }

@@ -82,6 +82,22 @@ class EndpointTest extends TestCase {
 		];
 	}
 
+	#[\PHPUnit\Framework\Attributes\DataProvider("origins")]
+	public function testAuthorisedOrigins(?string $origin, bool $allowed):void {
+		self::assertSame($allowed, $this->createEndpoint()->allowsOrigin($origin));
+	}
+
+	public static function origins():array {
+		return [
+			["https://example.com", true], ["http://example.com:8080", true],
+			["https://deep.forms.example.com", true], ["https://EXAMPLE.COM", true],
+			[null, false], ["", false], ["null", false],
+			["https://other.com", false], ["https://badexample.com", false],
+			["https://example.com.evil.test", false], ["https://example.com@evil.test", false],
+			["example.com", false], ["https://example.com/path", false],
+		];
+	}
+
 	private function createEndpoint(
 		string $id = self::TEST_ENDPOINT_ID,
 		string $userId = self::TEST_USER_ID,
