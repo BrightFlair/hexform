@@ -81,7 +81,7 @@ function priceId(string $lookupKey):string {
 
 /** @return array<string, mixed> */
 function subscription(string $plan, bool $cancelAtPeriodEnd):array {
-	$periodEnd = strtotime("2026-09-12 13:20:58 UTC");
+	$periodEnd = strtotime("first day of next month 13:20:58 UTC");
 	return [
 		"id" => "sub_success",
 		"object" => "subscription",
@@ -127,7 +127,7 @@ function schedule():array {
 		"status" => "active",
 		"current_phase" => [
 			"start_date" => strtotime("2026-08-12 13:20:58 UTC"),
-			"end_date" => strtotime("2026-09-12 13:20:58 UTC"),
+			"end_date" => strtotime("first day of next month 13:20:58 UTC"),
 		],
 	];
 }
