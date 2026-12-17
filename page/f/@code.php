@@ -119,8 +119,7 @@ function go(
 		);
 	}
 
-	if($endpoint->confirmationUrl) {
-		$response->redirect($endpoint->confirmationUrl);
-	}
-	$response->redirect($endpoint->clientHost);
+	$response->redirect($endpoint->getReturnAddress(
+		$serverInfo->getHttpHeadersArray()["REFERER"] ?? null,
+	));
 }

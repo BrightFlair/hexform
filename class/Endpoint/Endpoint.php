@@ -2,6 +2,8 @@
 namespace HexForm\Endpoint;
 
 use DateTimeInterface;
+use GT\Http\Uri;
+use GT\Http\UriResolver;
 use GT\DomTemplate\BindGetter;
 
 readonly class Endpoint {
@@ -28,6 +30,16 @@ readonly class Endpoint {
 		public ?DateTimeInterface $lastSubmitted = null,
 		public string $enabledForwarders = self::DEFAULT_ENABLED_FORWARDERS,
 	) {}
+
+	public function getReturnAddress(?string $referer = null):string {
+		if(!$this->confirmationUrl) {
+			return $this->clientHost;
+		}
+		return (string)(new UriResolver())->resolve(
+			new Uri($referer ?: $this->clientHost),
+			new Uri($this->confirmationUrl),
+		);
+	}
 
 	public function allowsOrigin(?string $origin):bool {
 		if(!preg_match('~^https?://[a-z0-9.\\-]+(?::[0-9]+)?$~iD', $origin ?? "")) {

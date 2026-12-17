@@ -62,6 +62,26 @@ class EndpointTest extends TestCase {
 		self::assertFalse($sut->hasForwarder("webhook"));
 	}
 
+	#[\PHPUnit\Framework\Attributes\DataProvider("returnAddresses")]
+	public function testReturnAddress(?string $confirmation, ?string $referer, string $expected):void {
+		self::assertSame($expected,
+			$this->createEndpoint(confirmationUrl: $confirmation)->getReturnAddress($referer));
+	}
+
+	public static function returnAddresses():array {
+		return [
+			["?thanks", "https://example.com/contact", "https://example.com/contact?thanks"],
+			["?thanks", "https://example.com/contact?old=1#form", "https://example.com/contact?thanks"],
+			["?thanks", null, "https://example.com?thanks"],
+			["?thanks", "", "https://example.com?thanks"],
+			["/thanks", "https://example.com/contact", "https://example.com/thanks"],
+			["thanks", "https://example.com/forms/contact", "https://example.com/forms/thanks"],
+			["https://other.test/done", "https://example.com/contact", "https://other.test/done"],
+			[null, "https://example.com/contact", "https://example.com"],
+			["", null, "https://example.com"],
+		];
+	}
+
 	#[\PHPUnit\Framework\Attributes\DataProvider("origins")]
 	public function testAuthorisedOrigins(?string $origin, bool $allowed):void {
 		self::assertSame($allowed, $this->createEndpoint()->allowsOrigin($origin));

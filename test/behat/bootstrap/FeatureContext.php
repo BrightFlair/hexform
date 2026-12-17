@@ -519,6 +519,34 @@ class FeatureContext extends MinkContext {
 		$this->postForm($title, ["email" => $submitter, "message" => $message]);
 	}
 
+	/** @Given the endpoint :title returns to :address */
+	public function endpointReturnAddress(string $title, string $address):void {
+		$this->database()->prepare("update Endpoint set confirmationUrl = ? where id = ?")
+			->execute([$address, $this->endpoint($title)["id"]]);
+	}
+
+	/** @When someone submits to :title from referring page :referer */
+	public function submitFromReferringPage(string $title, string $referer):void {
+		$this->returnReferer = $referer === "missing" ? null : $referer;
+		$this->postForm($title, ["email" => "return@example.com", "message" => "Return test"]);
+	}
+
+	private ?string $returnReferer = null;
+
+	/** @Then the confirmation address for :title should be :address */
+	public function confirmationAddressStored(string $title, string $address):void {
+		$statement = $this->database()->prepare("select confirmationUrl from Endpoint where id = ?");
+		$deadline = microtime(true) + 5;
+		do {
+			$statement->execute([$this->endpoint($title)["id"]]);
+			if($statement->fetchColumn() === $address) {
+				return;
+			}
+			usleep(50000);
+		} while(microtime(true) < $deadline);
+		throw $this->expectation("Confirmation address was not saved.");
+	}
+
 	/** @When a request from origin :origin uses method :method for endpoint :title */
 	public function requestFromOrigin(string $origin, string $method, string $title):void {
 		$url = rtrim((string)getenv("BEHAT_BASE_URL"), "/") . "/f/" . $this->endpoint($title)["code"] . "/";
@@ -840,7 +868,8 @@ class FeatureContext extends MinkContext {
 		$url = rtrim((string)getenv("BEHAT_BASE_URL"), "/") . "/f/{$endpoint["code"]}/";
 		$context = stream_context_create(["http" => [
 			"method" => "POST",
-			"header" => "Content-Type: application/x-www-form-urlencoded\r\nOrigin: https://example.com",
+			"header" => "Content-Type: application/x-www-form-urlencoded\r\nOrigin: https://example.com"
+				. ($this->returnReferer ? "\r\nReferer: $this->returnReferer" : ""),
 			"content" => http_build_query($data),
 			"ignore_errors" => true,
 			"follow_location" => false,
