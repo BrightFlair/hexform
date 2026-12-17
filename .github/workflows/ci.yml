@@ -31,7 +31,9 @@ jobs:
           php_extensions: pcntl
 
       - name: Build frontend assets
-        run: npm ci && npm run build
+        run: |
+          npm ci && npm run build
+          ln -sfn ../asset www/asset
 
       - name: Archive build
         run: mkdir /tmp/github-actions/ && tar --exclude=".git" -cvf /tmp/github-actions/build.tar ./
