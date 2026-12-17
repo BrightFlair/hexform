@@ -504,6 +504,41 @@ class FeatureContext extends MinkContext {
 		$this->postForm($title, ["email" => $submitter, "message" => $message]);
 	}
 
+	/** @When a request from origin :origin uses method :method for endpoint :title */
+	public function requestFromOrigin(string $origin, string $method, string $title):void {
+		$url = rtrim((string)getenv("BEHAT_BASE_URL"), "/") . "/f/" . $this->endpoint($title)["code"] . "/";
+		$headers = "Content-Type: application/x-www-form-urlencoded\r\n";
+		if($origin !== "missing") {
+			$headers .= "Origin: $origin\r\n";
+		}
+		$context = stream_context_create(["http" => [
+			"method" => $method, "header" => $headers,
+			"content" => "email=origin%40example.com&message=Origin+test",
+			"ignore_errors" => true, "follow_location" => false,
+		]]);
+		file_get_contents($url, false, $context);
+		$this->submissionResponseStatus = (int)explode(" ", $http_response_header[0])[1];
+		$this->originResponseHeaders = $http_response_header;
+	}
+
+	private array $originResponseHeaders = [];
+
+	/** @Then the origin response should allow :origin */
+	public function originResponseAllows(string $origin):void {
+		if(!in_array("Access-Control-Allow-Origin: $origin", $this->originResponseHeaders, true)) {
+			throw $this->expectation("Missing allowed origin response header.");
+		}
+	}
+
+	/** @Then the endpoint :title should have :count stored submissions */
+	public function storedSubmissions(string $title, int $count):void {
+		$statement = $this->database()->prepare("select count(*) from Submission where endpointId = ?");
+		$statement->execute([$this->endpoint($title)["id"]]);
+		if((int)$statement->fetchColumn() !== $count) {
+			throw $this->expectation("Unexpected stored submission count.");
+		}
+	}
+
 	/** @When someone submits WebEngine fields to :title */
 	public function someoneSubmitsWebEngineFieldsTo(string $title):void {
 		$this->postForm($title, [
@@ -536,7 +571,7 @@ class FeatureContext extends MinkContext {
 		$url = rtrim((string)getenv("BEHAT_BASE_URL"), "/") . "/f/unknown-endpoint/";
 		$context = stream_context_create(["http" => [
 			"method" => "POST",
-			"header" => "Content-Type: application/x-www-form-urlencoded",
+			"header" => "Content-Type: application/x-www-form-urlencoded\r\nOrigin: https://example.com",
 			"content" => "message=test",
 			"ignore_errors" => true,
 		]]);
@@ -790,7 +825,7 @@ class FeatureContext extends MinkContext {
 		$url = rtrim((string)getenv("BEHAT_BASE_URL"), "/") . "/f/{$endpoint["code"]}/";
 		$context = stream_context_create(["http" => [
 			"method" => "POST",
-			"header" => "Content-Type: application/x-www-form-urlencoded",
+			"header" => "Content-Type: application/x-www-form-urlencoded\r\nOrigin: https://example.com",
 			"content" => http_build_query($data),
 			"ignore_errors" => true,
 			"follow_location" => false,
