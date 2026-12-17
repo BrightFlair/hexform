@@ -28,7 +28,7 @@ function go(
 	SubmissionForwardingLogRepository $forwardingLog,
 	WebhookForwarder $webhookForwarder,
 ): void {
-	if($serverInfo->getRequestMethod() !== "POST") {
+	if(!in_array($serverInfo->getRequestMethod(), ["POST", "OPTIONS"], true)) {
 		header("Content-type: text/javascript");
 		echo file_get_contents("script/hexform-spam.js");
 		exit;
@@ -37,6 +37,20 @@ function go(
 	$endpoint = $endpoints->getByCode($path->get("code"));
 	if(!$endpoint) {
 		throw new HttpNotFound();
+	}
+
+	$origin = $serverInfo->getHttpHeadersArray()["ORIGIN"] ?? null;
+	if(!$endpoint->allowsOrigin($origin)) {
+		http_response_code(403);
+		exit;
+	}
+	header("Access-Control-Allow-Origin: $origin");
+	header("Vary: Origin");
+	header("Access-Control-Allow-Methods: POST, OPTIONS");
+	header("Access-Control-Allow-Headers: Content-Type");
+	if($serverInfo->getRequestMethod() === "OPTIONS") {
+		http_response_code(204);
+		exit;
 	}
 
 	$data = [];

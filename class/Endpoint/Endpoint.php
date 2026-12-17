@@ -29,6 +29,18 @@ readonly class Endpoint {
 		public string $enabledForwarders = self::DEFAULT_ENABLED_FORWARDERS,
 	) {}
 
+	public function allowsOrigin(?string $origin):bool {
+		if(!preg_match('~^https?://[a-z0-9.\\-]+(?::[0-9]+)?$~iD', $origin ?? "")) {
+			return false;
+		}
+		$host = strtolower((string)parse_url($origin, PHP_URL_HOST));
+		$allowed = strtolower((string)parse_url($this->clientHost, PHP_URL_HOST));
+		if($allowed === "") {
+			return false;
+		}
+		return $host === $allowed || str_ends_with($host, "." . $allowed);
+	}
+
 	#[BindGetter]
 	public function getActionUrl():string {
 		return "https://hexform.io/f/$this->code";
