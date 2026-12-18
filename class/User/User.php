@@ -6,5 +6,6 @@ readonly class User {
 		public string $id,
 		public string $email,
 		public ?string $subscriptionPlan = null,
+		public bool $onboardingCompleted = false,
 	) {}
 }

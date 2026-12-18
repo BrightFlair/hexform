@@ -80,6 +80,20 @@ class UserRepositoryTest extends TestCase {
 		(new UserRepository($db))->setSubscriptionPlan($this->createUser(), "ultimate");
 	}
 
+	public function testGetById_preservesOnboardingCompletion():void {
+		$db = self::createStub(QueryCollection::class);
+		$db->method("fetch")->willReturn(new Row([
+			"id" => self::TEST_USER_ID,
+			"email" => self::TEST_USER_EMAIL,
+			"subscriptionPlan" => "free",
+			"onboardingCompleted" => 1,
+		]));
+
+		$user = (new UserRepository($db))->getById(self::TEST_USER_ID);
+
+		self::assertTrue($user->onboardingCompleted);
+	}
+
 	private function createAuthUser(
 		string $id = self::TEST_USER_ID,
 		string $email = self::TEST_USER_EMAIL,
@@ -100,6 +114,7 @@ class UserRepositoryTest extends TestCase {
 			"id" => $user->id,
 			"email" => $user->email,
 			"subscriptionPlan" => $user->subscriptionPlan,
+			"onboardingCompleted" => $user->onboardingCompleted,
 		]);
 	}
 }

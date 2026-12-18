@@ -1,7 +1,8 @@
 select
 	id,
 	email,
-	subscriptionPlan
+	subscriptionPlan,
+	onboardingCompleted
 from
 	User
 where

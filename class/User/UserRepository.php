@@ -39,6 +39,10 @@ readonly class UserRepository {
 		]);
 	}
 
+	public function completeOnboarding(User $user):void {
+		$this->db->update("completeOnboarding", $user->id);
+	}
+
 	private function rowToUser(?Row $row):?User {
 		if(!$row) {
 			return null;
@@ -48,6 +52,7 @@ readonly class UserRepository {
 			$row->getString("id"),
 			$row->getString("email"),
 			$row->getString("subscriptionPlan"),
+			$row->getBool("onboardingCompleted"),
 		);
 	}
 }

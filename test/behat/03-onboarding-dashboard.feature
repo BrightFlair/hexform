@@ -24,7 +24,7 @@ Feature: See progress and usage at a glance
 		And the dashboard metric "Total submissions" should be "1"
 		And the dashboard metric "Active endpoints" should be "1"
 
-	Scenario: Configuring forwarding completes onboarding
+	Scenario: Configuring forwarding advances onboarding
 		Given I have an endpoint named "Contact form"
 		And the endpoint "Contact form" forwards submissions to "https://hooks.example.com/form"
 		And I am signed in
@@ -43,3 +43,29 @@ Feature: See progress and usage at a glance
 		And the audit log should contain a successful "add" for "team@example.com"
 		When I open "Dashboard" from app navigation
 		And onboarding task "Set up a forwarder" should be incomplete
+
+	Scenario: Completing onboarding hides the checklist permanently for the account
+		Given I have an endpoint named "Contact form"
+		And the endpoint "Contact form" forwards submissions to "https://hooks.example.com/form"
+		And the endpoint "Contact form" has received a submission from "person@example.com" saying "Hello"
+		And I am signed in
+		Then I should not see "Getting started"
+		And the dashboard metric "Total submissions" should be "1"
+		When I delete the endpoint "Contact form"
+		And I open "Dashboard" from app navigation
+		Then I should not see "Getting started"
+		And the dashboard metric "Active endpoints" should be "0"
+		When I am not signed in
+		And I am signed in
+		Then I should not see "Getting started"
+
+	Scenario: Onboarding completion uses all endpoints when the dashboard is filtered
+		Given I have an endpoint named "Contact form"
+		And I have an endpoint named "Empty form"
+		And I am signed in
+		And the endpoint "Contact form" forwards submissions to "https://hooks.example.com/form"
+		And the endpoint "Contact form" has received a submission from "person@example.com" saying "Hello"
+		When I select "Empty form" from "Endpoint"
+		And I press "Apply"
+		Then I should not see "Getting started"
+		And the dashboard metric "Total submissions" should be "0"
