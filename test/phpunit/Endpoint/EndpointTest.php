@@ -65,7 +65,7 @@ class EndpointTest extends TestCase {
 	#[\PHPUnit\Framework\Attributes\DataProvider("returnAddresses")]
 	public function testReturnAddress(?string $confirmation, ?string $referer, string $expected):void {
 		self::assertSame($expected,
-			$this->createEndpoint(confirmationUrl: $confirmation)->getReturnAddress($referer));
+			$this->createEndpoint(confirmationUrl: $confirmation)->getReturnAddress($referer, "https://example.com"));
 	}
 
 	public static function returnAddresses():array {
@@ -96,6 +96,60 @@ class EndpointTest extends TestCase {
 			["https://example.com.evil.test", false], ["https://example.com@evil.test", false],
 			["example.com", false], ["https://example.com/path", false],
 		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider("clientHostLists")]
+	public function testMultipleClientHosts(string $hosts, ?string $origin, bool $allowed):void {
+		self::assertSame($allowed, $this->createEndpoint(clientHost: $hosts)->allowsOrigin($origin));
+	}
+
+	public static function clientHostLists():array {
+		return [
+			"production" => ["https://example.com; http://localhost:3000", "https://example.com", true],
+			"localhost" => ["https://example.com; http://localhost:3000", "http://localhost:5173", true],
+			"local IP" => ["https://example.com; http://127.0.0.1:3000", "http://127.0.0.1:8080", true],
+			"subdomain" => ["https://example.com; http://localhost", "http://forms.example.com:8080", true],
+			"case" => ["https://EXAMPLE.COM; http://LOCALHOST", "https://localhost:8443", true],
+			"empty entries" => [" ; https://example.com ; ; http://localhost ; ", "http://localhost:3000", true],
+			"unlisted localhost" => ["https://example.com", "http://localhost:3000", false],
+			"unlisted host" => ["https://example.com; http://localhost", "https://other.test", false],
+			"prefix spoof" => ["https://example.com; http://localhost", "https://badexample.com", false],
+			"suffix spoof" => ["https://example.com; http://localhost", "http://localhost.evil.test", false],
+			"missing" => ["https://example.com; http://localhost", null, false],
+			"opaque" => ["https://example.com; http://localhost", "null", false],
+			"malformed origin" => ["https://example.com; http://localhost", "http://localhost/path", false],
+			"empty list" => [" ; ; ", "https://example.com", false],
+			"invalid entry" => ["not a URL; http://localhost", "https://example.com", false],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider("incomingReturnAddresses")]
+	public function testReturnToMatchingIncomingOrigin(
+		?string $confirmation, ?string $referer, string $origin, string $expected,
+	):void {
+		$sut = $this->createEndpoint(
+			clientHost: "https://example.com; http://localhost:3000",
+			confirmationUrl: $confirmation,
+		);
+		self::assertSame($expected, $sut->getReturnAddress($referer, $origin));
+	}
+
+	public static function incomingReturnAddresses():array {
+		return [
+			"production" => [null, null, "https://example.com", "https://example.com"],
+			"localhost" => [null, null, "http://localhost:5173", "http://localhost:5173"],
+			"subdomain" => ["", "https://example.com/contact", "http://forms.example.com:8080", "http://forms.example.com:8080"],
+			"query with referer" => ["?thanks", "http://localhost:5173/contact?old=1", "http://localhost:5173", "http://localhost:5173/contact?thanks"],
+			"query without referer" => ["?thanks", null, "http://localhost:5173", "http://localhost:5173?thanks"],
+			"empty referer" => ["?thanks", "", "http://localhost:5173", "http://localhost:5173?thanks"],
+			"relative path" => ["/thanks", null, "http://localhost:5173", "http://localhost:5173/thanks"],
+			"absolute URL" => ["https://other.test/done", null, "http://localhost:5173", "https://other.test/done"],
+		];
+	}
+
+	public function testUnlistedOriginCannotBeUsedAsReturnAddress():void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->createEndpoint()->getReturnAddress(null, "https://other.test");
 	}
 
 	private function createEndpoint(

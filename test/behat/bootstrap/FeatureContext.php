@@ -141,6 +141,8 @@ class FeatureContext extends MinkContext {
 		$this->endpointList = [];
 		$this->submissionResponseStatus = null;
 		$this->submissionResponseLocation = null;
+		$this->returnReferer = null;
+		$this->originResponseHeaders = [];
 		$this->deleteTestUser();
 	}
 
@@ -318,6 +320,26 @@ class FeatureContext extends MinkContext {
 			"clientHost" => "https://example.com",
 		]);
 		$this->endpointList[$title] = ["id" => $id, "code" => $code];
+	}
+
+	/** @Given the endpoint :title accepts client hosts :hosts */
+	public function endpointClientHosts(string $title, string $hosts):void {
+		$this->database()->prepare("update Endpoint set clientHost = ? where id = ?")
+			->execute([$hosts, $this->endpoint($title)["id"]]);
+	}
+
+	/** @Then the endpoint named :title should store client hosts :hosts */
+	public function clientHostsStored(string $title, string $hosts):void {
+		$statement = $this->database()->prepare("select clientHost from Endpoint where title = ? and userId = ?");
+		$deadline = microtime(true) + 5;
+		do {
+			$statement->execute([$title, self::TEST_USER_ID]);
+			if($statement->fetchColumn() === $hosts) {
+				return;
+			}
+			usleep(50000);
+		} while(microtime(true) < $deadline);
+		throw $this->expectation("Client hosts were not saved.");
 	}
 
 	/** @Given the endpoint :title uses preview fields :identity and :contents */
@@ -547,10 +569,18 @@ class FeatureContext extends MinkContext {
 		throw $this->expectation("Confirmation address was not saved.");
 	}
 
+	/** @Given the submitting page is :referer */
+	public function submittingPage(string $referer):void {
+		$this->returnReferer = $referer === "missing" ? null : $referer;
+	}
+
 	/** @When a request from origin :origin uses method :method for endpoint :title */
 	public function requestFromOrigin(string $origin, string $method, string $title):void {
 		$url = rtrim((string)getenv("BEHAT_BASE_URL"), "/") . "/f/" . $this->endpoint($title)["code"] . "/";
 		$headers = "Content-Type: application/x-www-form-urlencoded\r\n";
+		if($this->returnReferer) {
+			$headers .= "Referer: $this->returnReferer\r\n";
+		}
 		if($origin !== "missing") {
 			$headers .= "Origin: $origin\r\n";
 		}
@@ -562,6 +592,12 @@ class FeatureContext extends MinkContext {
 		file_get_contents($url, false, $context);
 		$this->submissionResponseStatus = (int)explode(" ", $http_response_header[0])[1];
 		$this->originResponseHeaders = $http_response_header;
+		$this->submissionResponseLocation = null;
+		foreach($http_response_header as $header) {
+			if(str_starts_with(strtolower($header), "location:")) {
+				$this->submissionResponseLocation = trim(substr($header, 9));
+			}
+		}
 	}
 
 	private array $originResponseHeaders = [];
