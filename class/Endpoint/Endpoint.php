@@ -2,6 +2,7 @@
 namespace HexForm\Endpoint;
 
 use DateTimeInterface;
+use InvalidArgumentException;
 use GT\Http\Uri;
 use GT\Http\UriResolver;
 use GT\DomTemplate\BindGetter;
@@ -31,12 +32,15 @@ readonly class Endpoint {
 		public string $enabledForwarders = self::DEFAULT_ENABLED_FORWARDERS,
 	) {}
 
-	public function getReturnAddress(?string $referer = null):string {
+	public function getReturnAddress(?string $referer, string $origin):string {
+		if(!$this->allowsOrigin($origin)) {
+			throw new InvalidArgumentException("Return origin must match an authorised client host.");
+		}
 		if(!$this->confirmationUrl) {
-			return $this->clientHost;
+			return $origin;
 		}
 		return (string)(new UriResolver())->resolve(
-			new Uri($referer ?: $this->clientHost),
+			new Uri($referer ?: $origin),
 			new Uri($this->confirmationUrl),
 		);
 	}
@@ -46,11 +50,16 @@ readonly class Endpoint {
 			return false;
 		}
 		$host = strtolower((string)parse_url($origin, PHP_URL_HOST));
-		$allowed = strtolower((string)parse_url($this->clientHost, PHP_URL_HOST));
-		if($allowed === "") {
-			return false;
+		foreach(explode(";", $this->clientHost) as $clientHost) {
+			$allowed = strtolower((string)parse_url(trim($clientHost), PHP_URL_HOST));
+			if($allowed === "") {
+				continue;
+			}
+			if($host === $allowed || str_ends_with($host, "." . $allowed)) {
+				return true;
+			}
 		}
-		return $host === $allowed || str_ends_with($host, "." . $allowed);
+		return false;
 	}
 
 	#[BindGetter]

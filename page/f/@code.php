@@ -121,5 +121,6 @@ function go(
 
 	$response->redirect($endpoint->getReturnAddress(
 		$serverInfo->getHttpHeadersArray()["REFERER"] ?? null,
+		$origin,
 	));
 }
